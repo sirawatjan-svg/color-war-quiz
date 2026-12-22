@@ -347,8 +347,8 @@ const Host = (() => {
     $('e-w1').textContent = results.instantWin ? 'KNOCKOUT — ล็อกเกินครึ่งกระดาน' : 'AND THE WINNER IS';
     $('e-w2').textContent = ''; $('e-portrait').style.visibility = 'hidden';
     $('e-scores').innerHTML = ''; $('e-award').innerHTML = ''; $('e-board').style.display = 'none'; awardIdx = -1;
-    $('e-acount').textContent = results.awards.length + ' AWARDS';
-    $('btn-next-award').style.display = '';
+    results.cer = null; $('e-acount').textContent = 'TOP 3 + ' + results.awards.length + ' BONUS AWARDS';
+    $('btn-next-award').textContent = 'เปิดอันดับ TOP 3'; $('btn-next-award').style.display = '';
     setTimeout(() => {
       $('e-w2').textContent = 'ทีม' + w.th; $('e-w2').classList.add('pop');
       $('e-portrait').style.visibility = ''; Art.portrait($('e-portrait'), results.winner, { scale: 0.34 }); $('e-portrait').classList.add('pop');
@@ -358,12 +358,22 @@ const Host = (() => {
       $('e-scores').innerHTML = results.teams.map((s, i) => `<div class="sc fadein ${i === 0 ? 'first' : ''}" style="--tc:${T[s.team].color};animation-delay:${i * .12}s"><span class="label">${i + 1} · ${EN[s.team]}</span><b>${s.score}</b><div class="muted" style="font-size:.85rem">ช่อง ${s.cells} · ล็อก ${s.locked}</div></div>`).join('');
     }, 1900);
   }
+  // พิธีมอบ: อันดับ 1–3 (เปิดจาก 3 → 1) แล้วตามด้วยรางวัลเพิ่มเติม
+  function ceremony() {
+    const medal = ['🥇', '🥈', '🥉'], top = results.ranked.slice(0, 3).filter(p => p.points > 0);
+    const steps = top.map((p, i) => ({ kind: 'rank', emoji: medal[i], name: 'อันดับที่ ' + (i + 1), pname: p.name, team: p.team, desc: 'คะแนนรวมสูงสุดอันดับที่ ' + (i + 1) + ' ของห้อง', value: p.points + ' คะแนน • ถูก ' + p.correct + '/' + p.answered })).reverse();
+    return steps.concat(results.awards.map(x => Object.assign({ kind: 'bonus' }, x)));
+  }
   function nextAward() {
+    if (!results.cer) results.cer = ceremony();
+    const cer = results.cer, nRank = cer.filter(x => x.kind === 'rank').length;
     awardIdx++;
-    if (awardIdx < results.awards.length) {
-      const a = results.awards[awardIdx]; const t = T[a.team] || { color: '#ffffff', th: '' };
-      $('e-award').innerHTML = `<div class="award pop" style="--tc:${Art.hexA(t.color, .55)}"><div class="art"><div class="em">${a.emoji}</div></div><div class="body"><div class="an"><span class="tag tag-solid">AWARD ${awardIdx + 1}/${results.awards.length}</span><span class="display" style="font-weight:800;font-size:1.25rem">${a.name}</span></div><div class="pn" style="color:${t.color}">${esc(a.pname)}</div><div class="ad">${esc(a.desc)}</div><div class="av"><span class="tag">${esc(a.value)}</span> <span class="tag">ทีม${t.th}</span></div></div></div>`;
-      $('e-acount').textContent = ''; SFX.play('award'); confetti(t.color, 70);
+    if (awardIdx < cer.length) {
+      const a = cer[awardIdx]; const t = T[a.team] || { color: '#ffffff', th: '' };
+      const isRank = a.kind === 'rank', tagTxt = isRank ? 'TOP 3' : 'BONUS ' + (awardIdx - nRank + 1) + '/' + (cer.length - nRank);
+      $('e-award').innerHTML = `<div class="award pop" style="--tc:${Art.hexA(t.color, .55)}"><div class="art"><div class="em"${isRank ? ' style="font-size:5.5rem"' : ''}>${a.emoji}</div></div><div class="body"><div class="an"><span class="tag tag-solid">${tagTxt}</span><span class="display" style="font-weight:800;font-size:${isRank ? '1.7rem' : '1.25rem'}">${a.name}</span></div><div class="pn" style="color:${t.color};font-size:${isRank ? '3rem' : ''}">${esc(a.pname)}</div><div class="ad">${esc(a.desc)}</div><div class="av"><span class="tag">${esc(a.value)}</span> <span class="tag">ทีม${t.th}</span></div></div></div>`;
+      $('e-acount').textContent = ''; SFX.play(isRank ? 'win' : 'award'); confetti(t.color, isRank ? 140 : 70);
+      const nx = cer[awardIdx + 1]; $('btn-next-award').textContent = !nx ? 'ดูตารางคะแนน' : nx.kind === 'rank' ? 'เปิดอันดับถัดไป' : (isRank ? 'รางวัลเพิ่มเติม' : 'Next award');
     } else {
       $('e-award').innerHTML = ''; $('btn-next-award').style.display = 'none'; $('e-acount').textContent = '';
       $('e-board').style.display = '';
