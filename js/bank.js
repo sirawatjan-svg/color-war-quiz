@@ -14,6 +14,7 @@ const Bank = (() => {
     if (!d || !Array.isArray(d.sets)) d = { sets: [] };
     if (!d.sets.length) { d.sets.push(sampleSet()); save(d); }
     if (!d.sets.some(x => x.id === "pol-m2-u6")) { d.sets.push(politicsSet()); save(d); }
+    { const n = d.sets.length; d.sets = d.sets.filter(x => !/^mid69-/.test(x.id)); if (d.sets.length !== n) save(d); } // ชุดกลางภาครุ่นแรก (มีคำอธิบาย) ถูกแทนด้วย mid69n-*
     if (typeof EXAM_SETS !== 'undefined') {
       // ชุดจากคลังข้อสอบ: เพิ่มครั้งเดียว ถ้าครูลบทิ้งจะไม่กลับมาอีก
       d.seeded = d.seeded || []; let add = 0;
